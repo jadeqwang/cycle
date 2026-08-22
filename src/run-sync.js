@@ -36,7 +36,12 @@ export async function runSync({ periods, deletedEventIds, todayStr = localDateSt
 
   const twoYearsAgo = addLocalYears(todayStr, -2);
   const earliest = periods[0]?.start;
-  const timeMin = earliest && earliest < twoYearsAgo ? earliest : twoYearsAgo;
+  // With no local history there is nothing to widen the window against, so a
+  // fresh install (new phone, reinstall) would silently restore only the last
+  // two years of calendar events. Reach back far enough to pull everything.
+  const timeMin = periods.length === 0
+    ? addLocalYears(todayStr, -20)
+    : (earliest < twoYearsAgo ? earliest : twoYearsAgo);
   const timeMax = addLocalDays(todayStr, 1);
 
   const events = await listPeriodEvents(token, calendarId, `${timeMin}T00:00:00Z`, `${timeMax}T00:00:00Z`);
