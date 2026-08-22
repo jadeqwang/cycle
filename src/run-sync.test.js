@@ -87,10 +87,39 @@ describe('runSync', () => {
     expect(gcal.listPeriodEvents).toHaveBeenCalledWith(
       'token-1',
       'calendar-1',
-      '2024-07-01T00:00:00Z',
+      '2006-07-01T00:00:00Z',
       '2026-07-02T00:00:00Z',
     );
     expect(result.periods).toEqual([]);
+  });
+
+  test('restores calendar history older than two years when there is no local data', async () => {
+    gcal.listPeriodEvents.mockResolvedValueOnce([
+      { id: 'old-start', summary: 'period start', date: '2023-08-11', updated: '2023-08-11T00:00:00Z' },
+      { id: 'old-end', summary: 'period end', date: '2023-08-15', updated: '2023-08-15T00:00:00Z' },
+    ]);
+
+    const result = await runSync({
+      periods: [],
+      deletedEventIds: [],
+      todayStr: '2026-07-02',
+    });
+
+    expect(gcal.listPeriodEvents).toHaveBeenCalledWith(
+      'token-1',
+      'calendar-1',
+      '2006-07-02T00:00:00Z',
+      '2026-07-03T00:00:00Z',
+    );
+    expect(result.periods).toEqual([
+      {
+        start: '2023-08-11',
+        end: '2023-08-15',
+        startEventId: 'old-start',
+        endEventId: 'old-end',
+        updatedAt: '2023-08-11T00:00:00Z',
+      },
+    ]);
   });
 
   test('keeps a local-today entry with a matching remote event before UTC midnight', async () => {
